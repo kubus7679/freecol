@@ -106,8 +106,7 @@
                debug="on"
                optimize="on"
                deprecation="off"
-               source="${java.target.version}"
-               target="${java.target.version}"
+               release="${java.target.version}"
                includeantruntime="false">
             <compilerarg value="-Xlint:unchecked"/>
             <compilerarg value="-Xlint:deprecation"/>
@@ -125,8 +124,7 @@
                debug="on"
                optimize="on"
                deprecation="off"
-               source="${java.target.version}"
-               target="${java.target.version}"
+               release="${java.target.version}"
                includeantruntime="false">
             <compilerarg value="-Xlint:unchecked"/>
             <compilerarg value="-Xlint:deprecation"/>
@@ -737,6 +735,7 @@
             <formatter type="plain" />
             <test todir="${freecol.build.dir}" name="net.sf.freecol.${test}" />
             <sysproperty key="java.awt.headless" value="true" />
+            <jvmarg value="--add-exports=java.desktop/java.applet=ALL-UNNAMED"/>
         </junit>
         <echo message="For more detailed information about this test run see:"/>
         <echo message="${freecol.build.dir}/TEST-net.sf.freecol.${test}.txt"/>
@@ -775,6 +774,7 @@
                 </batchtest>
             -->
             <sysproperty key="java.awt.headless" value="true" />
+            <jvmarg value="--add-exports=java.desktop/java.applet=ALL-UNNAMED"/>
         </junit>
 
         <junitreport>
@@ -803,6 +803,7 @@
             <sysproperty key="java.awt.headless" value="true" />
             <test todir="${freecol.build.dir}/report"
                   name="net.sf.freecol.AllTests" fork="yes"/>
+            <jvmarg value="--add-exports=java.desktop/java.applet=ALL-UNNAMED"/>
         </junit>
 
         <echo message="For more detailed information about this test run see:"/>
@@ -820,9 +821,8 @@
                debug="on"
                optimize="on"
                deprecation="off"
-               source="${java.target.version}"
-               target="${java.target.version}"
-               includeantruntime="false">
+                release="${java.target.version}"
+                includeantruntime="false">
             <compilerarg value="-Xlint:unchecked"/>
             <compilerarg value="-Xlint:deprecation"/>
         </javac>
@@ -1034,6 +1034,7 @@
     <target name="run" depends="package" description="Runs the game">
         <java jar="FreeCol.jar" fork="true">
             <jvmarg value="-Xmx2G" />
+            <jvmarg value="--add-exports=java.desktop/java.applet=ALL-UNNAMED"/>
         </java>
     </target>
 

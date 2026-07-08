@@ -1608,7 +1608,14 @@ public final class Canvas extends JDesktopPane {
             System.setProperty("java.vendor", originalVendor + " cortadoBugFix");
         }
 
-        final VideoComponent vc = new VideoComponent(video, muteAudio, getSize());
+        final VideoComponent vc;
+        try {
+            vc = new VideoComponent(video, muteAudio, getSize());
+        } catch (NoClassDefFoundError ncdfe) {
+            System.setProperty("java.vendor", originalVendor);
+            runnable.run();
+            return;
+        }
 
         final class AbortListener implements ActionListener, KeyListener,
             MouseListener, VideoListener {
