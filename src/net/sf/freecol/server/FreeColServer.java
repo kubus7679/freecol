@@ -36,10 +36,13 @@ import java.net.Socket;
 import java.net.UnknownHostException;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Properties;
 import java.util.Random;
+import java.util.Timer;
+import java.util.TimerTask;
 import java.util.function.Predicate;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
@@ -111,6 +114,15 @@ import net.sf.freecol.server.networking.Server;
 public final class FreeColServer {
 
     private static final Logger logger = Logger.getLogger(FreeColServer.class.getName());
+
+    /** Autosave interval in milliseconds. */
+    private static final long AUTOSAVE_INTERVAL = 5 * 60 * 1000L;
+
+    /** Server-autosave file name. */
+    private static final String SERVER_AUTOSAVE_FILE = "server-autosave";
+
+    /** Server-shutdown save file name. */
+    private static final String SERVER_SHUTDOWN_FILE = "server-shutdown";
 
     /**
      * The name to use as the owner of maps that have been edited by
@@ -214,6 +226,9 @@ public final class FreeColServer {
 
     /** The current state of the game. */
     private ServerState serverState = ServerState.PRE_GAME;
+
+    /** Timer for periodic server-side autosave. */
+    private Timer autosaveTimer = null;
 
     /** The handler for new user connections. */
     private final UserConnectionHandler userConnectionHandler;
@@ -498,6 +513,8 @@ public final class FreeColServer {
      * Shut down this FreeColServer.
      */
     public void shutdown() {
+        saveForShutdown();
+        stopAutosave();
         this.server.shutdown();
     }
 
@@ -636,6 +653,8 @@ public final class FreeColServer {
      * The game is ending, tell all the non-admin players to quit.
      */
     public void endGame() {
+        stopAutosave();
+        saveForShutdown();
         changeServerState(ServerState.END_GAME);
         for (Player p : getGame().getLiveEuropeanPlayerList()) {
             if (p.isAdmin()) continue;
@@ -643,6 +662,7 @@ public final class FreeColServer {
                 .add(See.only(p),
                      new LogoutMessage(p, LogoutReason.QUIT)));
         }
+        scheduleExit();
     }
         
     /**
@@ -783,6 +803,7 @@ public final class FreeColServer {
         }
 
         changeServerState(ServerState.IN_GAME);
+        startAutosave();
         sendToAll(TrivialMessage.startGameMessage, (Player)null);
         updateMetaServer();
     }
@@ -807,6 +828,68 @@ public final class FreeColServer {
         sendToAll(msg, (player == null) ? null : player.getConnection());
     }
 
+
+    // Server-side operations / exit
+
+    /**
+     * Start the periodic autosave timer.
+     */
+    private void startAutosave() {
+        stopAutosave();
+        this.autosaveTimer = new Timer("ServerAutosave", true);
+        this.autosaveTimer.scheduleAtFixedRate(new TimerTask() {
+            @Override
+            public void run() {
+                try {
+                    final String name = SERVER_AUTOSAVE_FILE
+                        + "." + FreeCol.FREECOL_SAVE_EXTENSION;
+                    saveGame(FreeColDirectories.getAutosaveFile(name),
+                             null, null);
+                    logger.info("Server autosave complete at "
+                        + new Date());
+                } catch (Exception e) {
+                    logger.log(Level.WARNING, "Server autosave failed", e);
+                }
+            }
+        }, AUTOSAVE_INTERVAL, AUTOSAVE_INTERVAL);
+    }
+
+    /**
+     * Stop the periodic autosave timer.
+     */
+    private void stopAutosave() {
+        if (this.autosaveTimer != null) {
+            this.autosaveTimer.cancel();
+            this.autosaveTimer = null;
+        }
+    }
+
+    /**
+     * Save the game for shutdown purposes.
+     */
+    public void saveForShutdown() {
+        try {
+            final String name = SERVER_SHUTDOWN_FILE
+                + "." + FreeCol.FREECOL_SAVE_EXTENSION;
+            saveGame(FreeColDirectories.getAutosaveFile(name), null, null);
+            logger.info("Server shutdown save complete");
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "Server shutdown save failed", e);
+        }
+    }
+
+    /**
+     * Schedule a delayed JVM exit so the Docker container restarts.
+     */
+    private void scheduleExit() {
+        new Timer("ServerExit", true).schedule(new TimerTask() {
+            @Override
+            public void run() {
+                logger.info("Server exiting after game end");
+                System.exit(0);
+            }
+        }, 5000L);
+    }
 
     // Game save/load
 

@@ -735,7 +735,6 @@
             <formatter type="plain" />
             <test todir="${freecol.build.dir}" name="net.sf.freecol.${test}" />
             <sysproperty key="java.awt.headless" value="true" />
-            <jvmarg value="--add-exports=java.desktop/java.applet=ALL-UNNAMED"/>
         </junit>
         <echo message="For more detailed information about this test run see:"/>
         <echo message="${freecol.build.dir}/TEST-net.sf.freecol.${test}.txt"/>
@@ -774,7 +773,6 @@
                 </batchtest>
             -->
             <sysproperty key="java.awt.headless" value="true" />
-            <jvmarg value="--add-exports=java.desktop/java.applet=ALL-UNNAMED"/>
         </junit>
 
         <junitreport>
@@ -803,7 +801,6 @@
             <sysproperty key="java.awt.headless" value="true" />
             <test todir="${freecol.build.dir}/report"
                   name="net.sf.freecol.AllTests" fork="yes"/>
-            <jvmarg value="--add-exports=java.desktop/java.applet=ALL-UNNAMED"/>
         </junit>
 
         <echo message="For more detailed information about this test run see:"/>
@@ -1034,7 +1031,6 @@
     <target name="run" depends="package" description="Runs the game">
         <java jar="FreeCol.jar" fork="true">
             <jvmarg value="-Xmx2G" />
-            <jvmarg value="--add-exports=java.desktop/java.applet=ALL-UNNAMED"/>
         </java>
     </target>
 

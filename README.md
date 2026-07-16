@@ -67,7 +67,7 @@ Build the latest version of the code by running:
 ant
 ```
 
-Requires Java 11, Ant, and Java SDK to build.
+Requires Java 11 (or later), Ant, and Java SDK to build.
 
 
 ## License

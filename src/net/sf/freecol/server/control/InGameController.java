@@ -1928,6 +1928,9 @@ public final class InGameController extends Controller {
         final FreeColServer freeColServer = getFreeColServer();
         if (serverPlayer != null) {
             freeColServer.removePlayerConnection(serverPlayer);
+            if (freeColServer.getServerState() == FreeColServer.ServerState.PRE_GAME) {
+                freeColServer.getGame().removePlayer(serverPlayer);
+            }
         }
         return null;
     }

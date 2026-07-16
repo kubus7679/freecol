@@ -1,0 +1,8 @@
+build/
+dist/
+test/
+.git/
+*.log
+*.jar
+!FreeCol.jar
+build/jars/

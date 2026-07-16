@@ -59,6 +59,12 @@ public final class UserConnectionHandler extends FreeColServerHolder implements 
         ChangeSet cs = null;
         switch (message.getType()) {
         case DisconnectMessage.TAG:
+            final Player player = freeColServer.getPlayer(connection);
+            if (player != null && freeColServer.getServerState() == FreeColServer.ServerState.PRE_GAME) {
+                freeColServer.getGame().removePlayer(player);
+                freeColServer.getServer().removeConnection(connection);
+                connection.close();
+            }
             break;
         case LoginMessage.TAG:
             cs = ((LoginMessage)message).loginHandler(freeColServer, connection);

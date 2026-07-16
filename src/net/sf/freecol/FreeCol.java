@@ -158,7 +158,7 @@ public final class FreeCol {
     private static final int    GUI_SCALE_STEP_PCT = 25;
     public static final float   GUI_SCALE_STEP = GUI_SCALE_STEP_PCT / 100.0f;
     private static final Level  LOGLEVEL_DEFAULT = Level.INFO;
-    private static final String JAVA_VERSION_MIN = "11";
+    private static final int JAVA_VERSION_MIN = 11;
     private static final long   MEMORY_MIN = 536500000; // a bit less than 512MB
     private static final long   MEMORY_MIN_IN_MB = 512; // a bit less than 512MB
     private static final long   SOFT_MEMORY_MIN = 2000000000; // a bit less than 2GB
@@ -318,10 +318,10 @@ public final class FreeCol {
         handleArgs(args);
 
         // Do the potentially fatal system checks as early as possible.
-        if (javaCheck && JAVA_VERSION_MIN.compareTo(JAVA_VERSION) > 0) {
+        if (javaCheck && Runtime.version().feature() < JAVA_VERSION_MIN) {
             fatal(StringTemplate.template("main.javaVersion")
                 .addName("%version%", JAVA_VERSION)
-                .addName("%minVersion%", JAVA_VERSION_MIN));
+                .addName("%minVersion%", String.valueOf(JAVA_VERSION_MIN)));
         }
         if (memoryCheck && MEMORY_MAX < MEMORY_MIN) {
             // Memory message is in Mbytes, hence division by MEGA.

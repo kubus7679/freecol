@@ -30,11 +30,15 @@ import net.sf.freecol.FreeCol;
 import net.sf.freecol.client.FreeColClient;
 import net.sf.freecol.common.io.FreeColXMLReader;
 import net.sf.freecol.common.io.FreeColXMLWriter;
+import net.sf.freecol.common.model.FreeColObject;
 import net.sf.freecol.common.model.Game;
 import net.sf.freecol.common.model.Nation;
 import net.sf.freecol.common.model.Player;
+import net.sf.freecol.common.model.Specification;
 import net.sf.freecol.common.model.StringTemplate;
+import net.sf.freecol.common.networking.ChangeSet;
 import net.sf.freecol.common.networking.ChangeSet.See;
+import net.sf.freecol.common.networking.Connection;
 import net.sf.freecol.server.FreeColServer;
 import net.sf.freecol.server.FreeColServer.ServerState;
 import net.sf.freecol.server.model.ServerGame;
@@ -216,48 +220,64 @@ public class LoginMessage extends ObjectMessage {
             ret = ChangeSet.clientError((Player)null,
                 StringTemplate.template("server.maximumPlayers"));
 
-        } else if (getPlayer(serverGame) != null) {
-            // Can not use the same name as existing player
-            ret = ChangeSet.clientError((Player)null,
-                StringTemplate.template("server.userNameInUse")
-                    .addName("%name%", userName));
-
         } else {
-            // OK, make a new player and complete initialization...
-            ServerPlayer serverPlayer = new ServerPlayer(serverGame, connection);
-            serverPlayer.initialize(serverGame,
-                                    serverGame.getLivePlayerList().isEmpty(),
-                                    nation);
-
-            // ... but override player name
-            serverPlayer.setName(userName);
-            
-            // Add the new player and inform all other players
-            ret = new ChangeSet();
-            serverGame.addPlayer(serverPlayer);
-            ret.addNewPlayer(serverPlayer);
-
-            // Ensure there is a current player.
-            if (serverGame.getCurrentPlayer() == null) {
-                serverGame.setCurrentPlayer(serverPlayer);
+            // PRE_GAME: clean up stale players whose disconnect
+            // hasn't been processed yet, to avoid spurious
+            // server.userNameInUse errors on reconnect.
+            if (freeColServer.getServerState() == FreeColServer.ServerState.PRE_GAME) {
+                final Player existing = getPlayer(serverGame);
+                if (existing != null) {
+                    serverGame.removePlayer(existing);
+                    final Connection oc = existing.getConnection();
+                    if (oc != null) {
+                        freeColServer.getServer().removeConnection(oc);
+                        oc.close();
+                    }
+                }
             }
+            if (getPlayer(serverGame) != null) {
+                // Duplicate name still exists (not PRE_GAME, or
+                // another player with the same name is active).
+                ret = ChangeSet.clientError((Player)null,
+                    StringTemplate.template("server.userNameInUse")
+                        .addName("%name%", userName));
+            } else {
+                // OK, make a new player and complete initialization...
+                ServerPlayer serverPlayer = new ServerPlayer(serverGame, connection);
+                serverPlayer.initialize(serverGame,
+                                        serverGame.getLivePlayerList().isEmpty(),
+                                        nation);
 
-            // Add the connection, send back the game
-            Connection conn = serverPlayer.getConnection();
-            freeColServer.addPlayerConnection(conn);
-            conn.setWriteScope(FreeColXMLWriter.WriteScope
-                .toClient(serverPlayer));
-            
-            ret.add(See.only(serverPlayer),
-                new LoginMessage(serverPlayer, userName,
-                                 serverPlayer.getNationId(),
-                                 getVersion(),
-                                 freeColServer.getServerState(),
-                                 freeColServer.getSinglePlayer(),
-                                 serverGame.getCurrentPlayer() == serverPlayer,
-                                 serverGame));
+                // ... but override player name
+                serverPlayer.setName(userName);
 
-            serverGame.sendToOthers(serverPlayer, ret);
+                // Add the new player and inform all other players
+                ret = new ChangeSet();
+                serverGame.addPlayer(serverPlayer);
+                ret.addNewPlayer(serverPlayer);
+
+                // Ensure there is a current player.
+                if (serverGame.getCurrentPlayer() == null) {
+                    serverGame.setCurrentPlayer(serverPlayer);
+                }
+
+                // Add the connection, send back the game
+                Connection conn = serverPlayer.getConnection();
+                freeColServer.addPlayerConnection(conn);
+                conn.setWriteScope(FreeColXMLWriter.WriteScope
+                    .toClient(serverPlayer));
+
+                ret.add(See.only(serverPlayer),
+                    new LoginMessage(serverPlayer, userName,
+                                     serverPlayer.getNationId(),
+                                     getVersion(),
+                                     freeColServer.getServerState(),
+                                     freeColServer.getSinglePlayer(),
+                                     serverGame.getCurrentPlayer() == serverPlayer,
+                                     serverGame));
+
+                serverGame.sendToOthers(serverPlayer, ret);
+            }
         }
         return ret;
     }
