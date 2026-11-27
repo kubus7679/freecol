@@ -1,5 +1,10 @@
 FROM eclipse-temurin:11-jre
 
+# netcat is needed for the healthcheck in docker-compose.yml
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends netcat-openbsd \
+ && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd -r freecol && useradd -r -g freecol freecol
 
 WORKDIR /freecol
