@@ -91,10 +91,16 @@ public class SZAResource extends Resource {
      * @return The {@code SimpleZippedAnimation}.
      */
     public synchronized SimpleZippedAnimation getSimpleZippedAnimation(float scale) {
-        final SimpleZippedAnimation cached = this.cache.get(scale);
+        SimpleZippedAnimation cached = this.cache.get(scale);
         if (cached != null) return cached;
-        SimpleZippedAnimation sza
-            = this.cache.get(DEFAULT_SCALE).createScaledVersion(scale);
+        // Resources that are added after the initial preload (for example
+        // mods loaded from a savegame) have no cached default animation yet.
+        // Load it on demand rather than failing with a NullPointerException.
+        preload();
+        final SimpleZippedAnimation base = this.cache.get(DEFAULT_SCALE);
+        if (base == null) return null;
+        if (scale == DEFAULT_SCALE) return base;
+        SimpleZippedAnimation sza = base.createScaledVersion(scale);
         this.cache.put(scale, sza);
         return sza;
     }

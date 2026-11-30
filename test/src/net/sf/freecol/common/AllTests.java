@@ -30,6 +30,7 @@ public class AllTests {
         suite.addTest(net.sf.freecol.common.i18n.AllTests.suite());
         suite.addTest(net.sf.freecol.common.io.AllTests.suite());
         suite.addTest(net.sf.freecol.common.option.AllTests.suite());
+        suite.addTest(net.sf.freecol.common.resources.AllTests.suite());
         suite.addTest(net.sf.freecol.common.model.AllTests.suite());
         suite.addTest(net.sf.freecol.common.utils.AllTests.suite());
         // suite.addTest(net.sf.freecol.common.sound.AllTests.suite());

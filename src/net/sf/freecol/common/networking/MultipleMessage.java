@@ -126,8 +126,16 @@ public class MultipleMessage extends AttributeMessage {
 
         if (!this.messages.isEmpty()) {
             for (Message m : this.messages) {
-                Message ret = conn.handle(m);
-                assert ret == null;
+                try {
+                    Message ret = conn.handle(m);
+                    assert ret == null;
+                } catch (RuntimeException ex) {
+                    // A failing handler must not suppress the remaining
+                    // messages, such as combat results following a broken
+                    // attack animation.
+                    logger.log(Level.WARNING, "MultipleMessage client fail: "
+                        + m.getClass().getName(), ex);
+                }
             }
         }                 
         clientGeneric(freeColClient);
